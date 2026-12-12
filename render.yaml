@@ -1,0 +1,25 @@
+# Render Blueprint. Push this repo to GitHub, then in Render choose
+# New -> Blueprint and pick the repo. Render reads this file.
+services:
+  - type: web
+    name: imrf-site
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.11.0
+      # Set these two in the Render dashboard; sync: false keeps them out of git.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: NOTIFY_EVENTS
+        value: form_submit,login_submit,login_success,login_failure
+      - key: NOTIFY_TIMEZONE
+        value: America/Chicago
+      - key: SITE_NAME
+        value: IMRF Site

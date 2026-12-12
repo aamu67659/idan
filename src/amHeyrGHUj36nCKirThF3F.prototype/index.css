@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/libre-caslon-text-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/libre-caslon-text-700.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/open-sans-italic-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/open-sans-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/assets/open-sans-500.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/open-sans-600.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/open-sans-700.ttf') format('truetype');
+}
+
+@theme {
+  --font-sans: 'Open Sans', system-ui, sans-serif;
+  --font-serif: 'Libre Caslon Text', Georgia, serif;
+
+  --color-navy: #013a5f;
+  --color-navy-deep: #012a45;
+  --color-blue: #0a5a8c;
+  --color-steel: #c8d5df;
+  --color-rule: #b8971f;
+  --color-mint: #eef2ee;
+  --color-sky: #e8f0f8;
+  --color-gold: #f2b33d;
+  --color-gold-deep: #d99a1f;
+  --color-ink: #1b2530;
+  --color-muted: #5a6675;
+  --color-line: #d7dee6;
+  --color-paper: #f6f8fa;
+  --color-danger: #b42318;
+  --color-danger-bg: #fdecea;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: white;
+}
