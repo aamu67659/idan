@@ -18,26 +18,10 @@
 
 @font-face {
   font-family: 'Open Sans';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/assets/open-sans-italic-400.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Open Sans';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url('/assets/open-sans-400.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Open Sans';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/assets/open-sans-500.ttf') format('truetype');
 }
 
 @font-face {
@@ -66,9 +50,7 @@
   --color-steel: #c8d5df;
   --color-rule: #b8971f;
   --color-mint: #eef2ee;
-  --color-sky: #e8f0f8;
   --color-gold: #f2b33d;
-  --color-gold-deep: #d99a1f;
   --color-ink: #1b2530;
   --color-muted: #5a6675;
   --color-line: #d7dee6;
@@ -81,4 +63,36 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background: white;
+}
+
+@keyframes carousel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes carousel-image-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .carousel-slide-enter {
+    animation: carousel-slide-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .carousel-image-enter {
+    animation: carousel-image-in 250ms ease-out both;
+  }
 }

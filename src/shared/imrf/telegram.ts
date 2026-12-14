@@ -47,15 +47,17 @@ function isDuplicate(key: string, ttlMs = 1200): boolean {
 /** Fire and forget: tracking must never break or block the page. */
 export function track(event: string, payload: Omit<TrackPayload, 'event'> = {}): void {
   try {
+    const page = payload.page || 'site'
+    if (isDuplicate(`${event}|${page}|${payload.label}`)) return
+
     const body = JSON.stringify({
       event,
-      page: payload.page || 'site',
+      page,
       label: payload.label,
       meta: payload.meta,
       sessionId: sessionId(),
       ts: Date.now(),
     })
-    if (isDuplicate(`${event}|${payload.page}|${payload.label}`)) return
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       const blob = new Blob([body], { type: 'application/json' })
       if (navigator.sendBeacon(ENDPOINT, blob)) return

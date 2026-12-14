@@ -1,4 +1,3 @@
-import React from 'react'
 import { AlertCircle, Lock, Phone, FileText } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
@@ -16,7 +15,7 @@ export default function EmployerAccess(props: Props) {
   const err = state === 'error'
   return (
     <div className="flex min-h-full flex-col bg-paper">
-      <SiteHeader active="employers" onHome={props.onHome} onMemberLogin={props.onMemberLogin} />
+      <SiteHeader onHome={props.onHome} onMemberLogin={props.onMemberLogin} />
 
       <div className="bg-navy text-white">
         <div className="mx-auto max-w-6xl px-5 py-8">

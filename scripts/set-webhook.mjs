@@ -7,6 +7,7 @@
  * Needs TELEGRAM_BOT_TOKEN and PUBLIC_URL in the environment (.env is read too).
  */
 import path from 'node:path'
+import { getWebhookSecret } from '../server/telegram.mjs'
 
 try {
   process.loadEnvFile(path.join(process.cwd(), '.env'))
@@ -52,7 +53,7 @@ if (!publicUrl) {
 const url = `${publicUrl.replace(/\/$/, '')}/api/telegram/webhook`
 const result = await call('setWebhook', {
   url,
-  secret_token: process.env.TELEGRAM_WEBHOOK_SECRET || undefined,
+  secret_token: getWebhookSecret(),
   allowed_updates: ['message'],
   drop_pending_updates: true,
 })

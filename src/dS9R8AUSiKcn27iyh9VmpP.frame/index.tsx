@@ -1,4 +1,3 @@
-import React from 'react'
 import { AlertCircle, Lock, Phone, ShieldCheck } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
@@ -15,7 +14,7 @@ export default function MemberLogin(props: Props) {
   const busy = state === 'signing-in'
   return (
     <div className="flex min-h-full flex-col bg-paper">
-      <SiteHeader active="members" onHome={props.onHome} onEmployerAccess={props.onEmployerAccess} />
+      <SiteHeader onHome={props.onHome} onEmployerAccess={props.onEmployerAccess} />
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 lg:grid-cols-[minmax(0,440px)_1fr] lg:py-16">
         <section className="rounded-lg border border-line bg-white p-6 shadow-sm sm:p-8">

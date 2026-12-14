@@ -1,5 +1,3 @@
-import React from 'react'
-
 const COLS = [
   { h: 'Members', l: ['Member Access', 'Benefit Estimates', 'Voluntary Additional', 'Disability Benefits'] },
   { h: 'Employers', l: ['Employer Access', 'Wage Reporting', 'Employer Manual', 'Contribution Rates'] },

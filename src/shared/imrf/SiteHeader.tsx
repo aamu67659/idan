@@ -1,8 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Building2, ChevronDown, Menu, Search, User, X } from 'lucide-react'
 
 type Props = {
-  active?: 'home' | 'members' | 'employers'
   onHome?: () => void
   onMemberLogin?: () => void
   onEmployerAccess?: () => void
