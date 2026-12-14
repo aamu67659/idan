@@ -60,6 +60,16 @@ export default function EmployerAccess(props: Props) {
               />
             </label>
             <label className="block">
+              <span className="text-sm font-semibold text-ink">Email</span>
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                className={`mt-1.5 w-full rounded-md border bg-white px-3 py-2.5 outline-none transition-colors duration-150 focus:border-blue focus:ring-2 focus:ring-blue/20 ${err ? 'border-danger' : 'border-line'}`}
+              />
+            </label>
+            <label className="block">
               <span className="flex items-center justify-between text-sm font-semibold text-ink">
                 Password
                 <a href="#" className="font-semibold text-blue hover:underline">Reset password</a>
