@@ -1,197 +1,86 @@
-# IMRF Site + Telegram bot
+# IMRF Site Prototype
 
-The React site from Magic Patterns, now served by its own Node backend, with a
-Telegram bot that reports what people do on the site.
+A React-based IMRF website prototype with a Node.js server. It includes a home page, Member Access and Employer Access screens, and an optional Telegram integration for site activity notifications. The login flow is simulated; this project does not authenticate users or provide real account access.
 
-## What was added
+## App overview
 
-```
-server/
-  index.mjs            Node HTTP server: serves ./dist + the Telegram API routes
-  telegram.mjs         Bot API calls and message formatting
-scripts/
-  set-webhook.mjs      Registers / removes the Telegram webhook
-src/shared/imrf/
-  telegram.ts          Browser tracker (one listener for every tag on the page)
-```
+- **Home page**: featured content, quick links, news, and events.
+- **Member Access and Employer Access**: UI prototypes with simulated login outcomes. Submitting a login form produces a configured success or failure state; credentials are not sent to the server or Telegram.
+- **Activity tracking**: tracks page views and interactions. It sends event labels and limited metadata, not form field values, usernames, or passwords.
+- **Node server**: serves the built app and provides health, configuration, event notification, optional Telegram webhook, and protected stats endpoints.
 
-The tracker is mounted once in the prototype shell
-(`src/amHeyrGHUj36nCKirThF3F.prototype/index.tsx`), so it covers **every** page
-and every link, button and form without touching each component:
+The in-memory event counters reset whenever the server restarts. The login screens are a prototype, not an authentication system.
 
-| Event | When |
-| --- | --- |
-| `page_view` | Home, Member Access, Employer Access |
-| `click` | any `<a>`, `<button>`, `[role=button]`, submit/button input |
-| `form_submit` | any form (field count only) |
-| `login_submit` | member or employer login submitted |
-| `login_success` / `login_failure` | result of the login attempt |
+## Deploy to Render
 
-Nothing typed into a field is ever read or sent: no passwords, no usernames.
-Only the element's own label (its text or `aria-label`) and the page.
+The repository includes a Render Blueprint in `render.yaml`.
 
-## 1. Create the bot
+1. Push the repository to your Git provider.
+2. In Render, create a **Blueprint** and select the repository. Render reads the service configuration from `render.yaml`.
+3. To enable Telegram notifications, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as secret environment variables for the service. These are optional; the website runs without them.
+4. Deploy. The Blueprint builds with `npm install --include=dev && npm run build`, starts with `npm start`, and checks `/api/health`.
 
-1. In Telegram, open **@BotFather** → `/newbot` → pick a name and a username.
-2. Copy the token it gives you (looks like `123456789:AAE...`).
-3. Send your new bot any message (e.g. `hi`), then open
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy
-   `result[0].message.chat.id`. For a group, add the bot to the group, send a
-   message there, and use the negative id (e.g. `-1001234567890`).
+Render supplies the `PORT` value at runtime. The Node server uses that value automatically. The Blueprint also sets `NOTIFY_EVENTS`, `NOTIFY_TIMEZONE`, and `SITE_NAME` defaults.
 
-## 2. Configure
+## Run locally
 
-```bash
-cp .env.example .env
-```
-
-Set at minimum:
-
-```env
-TELEGRAM_BOT_TOKEN=123456789:AAE...
-TELEGRAM_CHAT_ID=123456789
-```
-
-The token stays on the server. The browser never sees it: it only calls
-`POST /api/telegram/notify` on your own domain.
-
-## 3. Run
+Use Node.js 22 or later and npm:
 
 ```bash
 npm install
-npm run serve      # build + serve on http://localhost:8787
 ```
 
-Or in development, two terminals:
+For local development with working API requests, run the backend and Vite in separate terminals:
 
 ```bash
-npm run dev        # Vite on :5173, proxies /api to :8787
-npm start          # backend on :8787
+npm start
 ```
-
-## 4. Deploy
-
-The app and the bot are one process, so any Node host works (Render, Railway,
-Fly.io, a VPS, Docker). Steps are always the same:
-
-1. Set the env vars from `.env.example` in the host's dashboard.
-2. Build and start: `npm run build && npm start`.
-3. Point the public URL at port `PORT` (default `8787`).
-
-Docker:
 
 ```bash
-docker build -t imrf-site .
-docker run -p 8787:8787 --env-file .env imrf-site
+npm run dev
 ```
 
-## Deploy on Render.com
-
-Render builds from a Git repo, so there is no zip upload: the code has to be on
-GitHub (or GitLab) first.
-
-1. **Push the project to GitHub**
-
-   ```bash
-   git init
-   git add .
-   git commit -m "IMRF site + Telegram bot"
-   git branch -M main
-   git remote add origin https://github.com/<you>/<repo>.git
-   git push -u origin main
-   ```
-
-   `.gitignore` already keeps `node_modules`, `dist` and `.env` out of the repo.
-
-2. **Create the service** — Render dashboard → **New** → **Web Service** →
-   connect the repo. If the repo contains `render.yaml`, Render can use
-   **New → Blueprint** instead and read the settings for you.
-
-3. **Settings** (already in `render.yaml` if you used the Blueprint):
-
-   | Field | Value |
-   | --- | --- |
-   | Language | Node |
-   | Build command | `npm install --include=dev && npm run build` |
-   | Start command | `npm start` |
-   | Health check path | `/api/health` |
-
-   Do not set `NODE_ENV=production` as an env var: the build needs the dev
-   dependencies (Vite) to run.
-
-4. **Environment variables** — add `TELEGRAM_BOT_TOKEN` and
-   `TELEGRAM_CHAT_ID` in the dashboard (Environment tab). Leave `PORT` alone:
-   Render provides it and the server reads it.
-
-5. **Deploy**, wait for "Live", then open
-   `https://<your-service>.onrender.com/api/health`. It should return
-   `"telegramConfigured": true`.
-
-6. **Webhook (optional, for /stats and /health commands)** — run once from your
-   machine, with `.env` holding the same token:
-
-   ```bash
-   PUBLIC_URL=https://<your-service>.onrender.com npm run bot:webhook
-   ```
-
-   Notifications work without this step; only the bot's reply commands need it.
-
-Free instances sleep after 15 minutes without traffic, so the first visit after
-a quiet spell takes a few seconds. Upgrade the plan or ping the health URL if
-that matters.
-
-## 5. Bot commands (optional but handy)
-
-The bot answers in Telegram. Register the webhook once the site is public:
+Vite proxies `/api` to the backend at `http://localhost:8787` by default. Set `API_ORIGIN` to use a different backend address. For a production-style local run, build and start the server:
 
 ```bash
-PUBLIC_URL=https://your-site.com npm run bot:webhook
+npm run build
+npm start
 ```
 
-| Command | Reply |
+The server listens on `PORT` if set, otherwise port `8787`.
+
+## Telegram setup (optional)
+
+Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Render dashboard or in your local environment. Never commit real bot credentials. Notifications are limited to the events listed in `NOTIFY_EVENTS`; by default these are form submissions and simulated login attempts/results. Page views and clicks are counted but are not sent to Telegram by default.
+
+To enable Telegram bot commands such as `/stats` and `/health`, register the webhook once the deployed site is available:
+
+```bash
+PUBLIC_URL=https://your-render-service.onrender.com npm run bot:webhook
+```
+
+Remove the webhook with:
+
+```bash
+npm run bot:webhook:delete
+```
+
+The webhook script uses `TELEGRAM_BOT_TOKEN` and `PUBLIC_URL` from the environment. Optional settings include `TELEGRAM_WEBHOOK_SECRET` and `NOTIFY_TIMEZONE`.
+
+## API endpoints
+
+| Method and path | Purpose |
 | --- | --- |
-| `/start`, `/help` | what the bot does |
-| `/stats` | event counters since start |
-| `/health` | is the bot wired up |
-| `/events` | which events notify you |
+| `GET /api/health` | Health status and Telegram configuration status |
+| `GET /api/config` | Public site name and notification settings |
+| `POST /api/telegram/notify` | Receives activity events and may send configured notifications |
+| `POST /api/telegram/webhook` | Receives Telegram bot updates when a webhook is configured |
+| `GET /api/stats` | In-memory counters; available only when `STATS_TOKEN` is configured and supplied as a bearer token |
 
-Remove it with `npm run bot:webhook:delete`.
+Useful optional environment settings:
 
-## What reaches your phone
-
-**Form submissions only.** Page views and clicks are still tracked and counted
-(`/api/stats`), but they never send a Telegram message.
-
-```env
-NOTIFY_EVENTS=form_submit,login_submit,login_success,login_failure
-```
-
-A login form sends two messages, the attempt and its result, and does not also
-send a generic "Form submitted" (that would be a duplicate of the same action).
-Any other form, such as a future contact form, sends one "Form submitted"
-message. To hear only about outcomes, drop `login_submit`. To widen the net
-again, add `page_view` or `click`.
-
-Two more guards keep the chat readable: `NOTIFY_MIN_INTERVAL_MS` (minimum gap
-between messages) and a short duplicate filter, plus a 60 requests/minute per-IP
-rate limit on the API.
-
-## Endpoints
-
-| Route | Purpose |
-| --- | --- |
-| `POST /api/telegram/notify` | browser → server → Telegram |
-| `POST /api/telegram/webhook` | Telegram → server (bot commands) |
-| `GET /api/config` | public settings for the frontend |
-| `GET /api/stats` | counters (`?token=` when `STATS_TOKEN` is set) |
-| `GET /api/health` | liveness probe |
-
-## Notes
-
-- Counters live in memory, so they reset on restart. Move them to Redis or a
-  database if you need history.
-- `PUBLIC_URL` is only used by the webhook script, not by the server.
-- The site still builds as a normal static app (`npm run build` → `dist/`), so
-  it can also be hosted on a CDN with the backend on a subdomain; set
-  `VITE_NOTIFY_ENDPOINT` to the full backend URL in that case and
-  `ALLOWED_ORIGIN` to your site's origin.
+- `NOTIFY_EVENTS`: comma-separated events to send to Telegram.
+- `NOTIFY_TIMEZONE`: timezone used to format notification timestamps.
+- `NOTIFY_MIN_INTERVAL_MS`: minimum interval between Telegram messages.
+- `STATS_TOKEN`: enables authenticated access to `/api/stats`.
+- `SITE_NAME`: site name returned by `/api/config`.
