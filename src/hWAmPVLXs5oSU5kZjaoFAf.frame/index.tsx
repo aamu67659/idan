@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Pause, Play, ChevronRight } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
 import { SiteFooter } from '../shared/imrf/SiteFooter'
+import { ContactForm } from '../shared/imrf/ContactForm'
 
 type Props = Partial<typeof args> & {
   onMemberLogin?: () => void
@@ -125,6 +126,22 @@ export default function Home(props: Props) {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section className="border-t border-line bg-paper">
+        <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <h2 className="font-serif text-3xl text-navy">Contact Us</h2>
+            <p className="mt-3 max-w-md leading-relaxed text-ink/80">
+              Questions about benefits, employer reporting, or this site? Send a message and we'll reply to the email address you provide.
+            </p>
+            <p className="mt-6 text-sm text-muted">
+              Member Services: <span className="font-semibold text-ink">1-800-ASK-IMRF</span>
+            </p>
+          </div>
+          <ContactForm />
         </div>
       </section>
 

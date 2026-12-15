@@ -98,8 +98,10 @@ const ICONS = {
 
 /** Builds the Telegram message for one tracked event. */
 export function formatEvent(event) {
-  const icon = ICONS[event.event] || '🔔'
-  const title = EVENT_LABELS[event.event] || event.event
+  // The contact form reports its values as a form_submit marked kind=contact.
+  const isContact = event.event === 'form_submit' && event.meta?.kind === 'contact'
+  const icon = isContact ? '✉️' : ICONS[event.event] || '🔔'
+  const title = isContact ? 'Contact message' : EVENT_LABELS[event.event] || event.event
   const page = PAGE_LABELS[event.page] || event.page || 'Unknown page'
 
   const lines = [

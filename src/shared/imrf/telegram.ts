@@ -2,9 +2,10 @@
  * Site activity tracker.
  *
  * Every page, link, button and form on the site is reported to our own backend,
- * which decides what is worth a Telegram message. Nothing sensitive is sent:
- * no field values, no passwords, no usernames. Only the element that was used
- * and a human readable label for it.
+ * which decides what is worth a Telegram message. Login field values, usernames
+ * and passwords are never read or sent. The contact form is the one exception:
+ * it reports what the visitor typed there (see ContactForm.tsx), because that
+ * message is meant for the site owner.
  */
 
 export type TrackPage = 'home' | 'member-login' | 'employer-access' | 'site'
@@ -110,12 +111,14 @@ export function installTracker(getPage: () => TrackPage): () => void {
 
   const onSubmit = (event: Event) => {
     const form = event.target instanceof HTMLFormElement ? event.target : null
-    if (!form) return
+    // Forms that report their own values (the contact form) opt out here so the
+    // same submission does not produce two messages.
+    if (!form || form.hasAttribute('data-track-skip')) return
     const fields = form.querySelectorAll('input, select, textarea').length
     // Login forms are reported by the app as login_submit/login_success/login_failure,
     // so they are marked here and the server does not message about them twice.
     const kind = form.querySelector('input[type="password"]') ? 'login' : 'form'
-    // Field values are deliberately never read or sent.
+    // Generic fallback for forms that do not report themselves: only shape, never values.
     track('form_submit', {
       page: getPage(),
       label: form.getAttribute('aria-label') || form.getAttribute('name') || 'form',

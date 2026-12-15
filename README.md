@@ -4,9 +4,9 @@ A React-based IMRF website prototype with a Node.js server. It includes a home p
 
 ## App overview
 
-- **Home page**: featured content, quick links, news, and events.
+- **Home page**: featured content, quick links, news, events, and a contact form whose submission is sent to Telegram so the site owner can reply.
 - **Member Access and Employer Access**: UI prototypes with simulated login outcomes. Submitting a login form produces a configured success or failure state; credentials are not sent to the server or Telegram.
-- **Activity tracking**: tracks page views and interactions. It sends event labels and limited metadata, not form field values, usernames, or passwords.
+- **Activity tracking**: tracks page views and interactions. It sends event labels and limited metadata. Login field values, usernames and passwords are never sent. The contact form is the one place field values are sent (name, email, subject, message), because that message is meant for the site owner.
 - **Node server**: serves the built app and provides health, configuration, event notification, optional Telegram webhook, and protected stats endpoints.
 
 The in-memory event counters reset whenever the server restarts. The login screens are a prototype, not an authentication system.
@@ -51,7 +51,7 @@ The server listens on `PORT` if set, otherwise port `8787`.
 
 ## Telegram setup (optional)
 
-Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Render dashboard or in your local environment. Never commit real bot credentials. Notifications are limited to the events listed in `NOTIFY_EVENTS`; by default these are form submissions and simulated login attempts/results. Page views and clicks are counted but are not sent to Telegram by default.
+Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the Render dashboard or in your local environment. Never commit real bot credentials. Notifications are limited to the events listed in `NOTIFY_EVENTS`; by default these are form submissions (including contact messages) and simulated login attempts/results. Page views and clicks are counted but are not sent to Telegram by default.
 
 To enable Telegram bot commands such as `/stats` and `/health`, register the webhook once the deployed site is available:
 
