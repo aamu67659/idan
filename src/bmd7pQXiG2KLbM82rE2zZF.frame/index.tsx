@@ -1,3 +1,4 @@
+import React from 'react'
 import { AlertCircle, Lock, Phone, FileText } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
@@ -15,7 +16,7 @@ export default function EmployerAccess(props: Props) {
   const err = state === 'error'
   return (
     <div className="flex min-h-full flex-col bg-paper">
-      <SiteHeader onHome={props.onHome} onMemberLogin={props.onMemberLogin} />
+      <SiteHeader active="employers" onHome={props.onHome} onMemberLogin={props.onMemberLogin} />
 
       <div className="bg-navy text-white">
         <div className="mx-auto max-w-6xl px-5 py-8">
@@ -26,7 +27,7 @@ export default function EmployerAccess(props: Props) {
         </div>
       </div>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 lg:grid-cols-[minmax(0,440px)_1fr]">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 md:grid-cols-[minmax(0,440px)_1fr]">
         <section className="rounded-lg border border-line bg-white p-6 shadow-sm sm:p-8">
           <h2 className="text-xl font-bold text-navy">Log in</h2>
 
@@ -56,16 +57,6 @@ export default function EmployerAccess(props: Props) {
               <span className="text-sm font-semibold text-ink">Username</span>
               <input
                 autoComplete="username"
-                className={`mt-1.5 w-full rounded-md border bg-white px-3 py-2.5 outline-none transition-colors duration-150 focus:border-blue focus:ring-2 focus:ring-blue/20 ${err ? 'border-danger' : 'border-line'}`}
-              />
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Email</span>
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                required
                 className={`mt-1.5 w-full rounded-md border bg-white px-3 py-2.5 outline-none transition-colors duration-150 focus:border-blue focus:ring-2 focus:ring-blue/20 ${err ? 'border-danger' : 'border-line'}`}
               />
             </label>

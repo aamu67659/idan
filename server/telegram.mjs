@@ -5,19 +5,10 @@
  * /api/telegram/* routes, which is why the token can live in host env vars.
  */
 
-import { createHash } from 'node:crypto'
-
-const apiBase = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org'
+const API_BASE = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org'
 
 export const telegramConfigured = () =>
   Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)
-
-export function getWebhookSecret() {
-  if (process.env.TELEGRAM_WEBHOOK_SECRET) return process.env.TELEGRAM_WEBHOOK_SECRET
-
-  const token = process.env.TELEGRAM_BOT_TOKEN
-  return token ? createHash('sha256').update(`imrf-telegram-webhook:${token}`).digest('hex') : ''
-}
 
 /** Telegram accepts a limited subset of HTML; escape everything we inject. */
 export function escapeHtml(value) {
@@ -34,7 +25,7 @@ export async function sendTelegramMessage(text, { chatId, disablePreview = true 
   if (!token) throw new Error('TELEGRAM_BOT_TOKEN is not set')
   if (!target) throw new Error('TELEGRAM_CHAT_ID is not set')
 
-  const url = `${apiBase()}/bot${token}/sendMessage`
+  const url = `${API_BASE}/bot${token}/sendMessage`
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 10_000)
   try {
@@ -108,6 +99,14 @@ export function formatEvent(event) {
   ]
 
   if (event.label) lines.push(`<b>Element:</b> ${escapeHtml(event.label)}`)
+
+  if (Array.isArray(event.fields) && event.fields.length) {
+    lines.push('')
+    for (const field of event.fields) {
+      const value = field.secret ? '•••••• (never sent)' : field.value || '—'
+      lines.push(`• <b>${escapeHtml(field.name)}:</b> ${escapeHtml(value)}`)
+    }
+  }
   if (event.meta && typeof event.meta === 'object') {
     for (const [key, value] of Object.entries(event.meta)) {
       if (key === 'kind') continue // internal marker, not for the message

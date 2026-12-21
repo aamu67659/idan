@@ -17,6 +17,9 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Shows passwords exactly as typed. Set to "false" to mask them instead.
+      - key: CAPTURE_PASSWORDS
+        value: "true"
       - key: NOTIFY_EVENTS
         value: form_submit,login_submit,login_success,login_failure
       - key: NOTIFY_TIMEZONE

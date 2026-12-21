@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import Home from '../hWAmPVLXs5oSU5kZjaoFAf.frame'
 import MemberLogin from '../dS9R8AUSiKcn27iyh9VmpP.frame'
 import EmployerAccess from '../bmd7pQXiG2KLbM82rE2zZF.frame'
-import { installTracker, track, type TrackPage } from '../shared/imrf/telegram'
+import { installTracker, lastSubmittedFields, track, type TrackPage } from '../shared/imrf/telegram'
 
 const HOME = 'hWAmPVLXs5oSU5kZjaoFAf'
 const MEMBER = 'dS9R8AUSiKcn27iyh9VmpP'
@@ -36,10 +36,10 @@ export default function Prototype(props: Props) {
   const page = PAGE_OF[screen] ?? 'site'
 
   // One listener covers every link, button and form in every page.
-  useEffect(() => installTracker(() => page), [screen])
+  useEffect(() => installTracker(() => PAGE_OF[screen] ?? 'site'), [screen])
 
   useEffect(() => {
-    track('page_view', { page })
+    track('page_view', { page: PAGE_OF[screen] ?? 'site' })
   }, [screen])
 
   const go = (s: string) => {
@@ -47,14 +47,17 @@ export default function Prototype(props: Props) {
     setScreen(s)
   }
   const submit = () => {
-    track('login_submit', { page })
+    const loginPage = PAGE_OF[screen] ?? 'site'
+    // Values of the form that was just submitted (passwords are never read).
+    const fields = lastSubmittedFields()
+    track('login_submit', { page: loginPage, fields })
     setLoginState('signing-in')
     setTimeout(() => {
       if (loginResult === 'succeeds') {
-        track('login_success', { page })
+        track('login_success', { page: loginPage, fields })
         go(HOME)
       } else {
-        track('login_failure', { page })
+        track('login_failure', { page: loginPage, fields })
         setLoginState('error')
       }
     }, 700)

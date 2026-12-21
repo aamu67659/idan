@@ -1,44 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Libre+Caslon+Text:wght@400;700&display=swap');
 @import 'tailwindcss';
-
-@font-face {
-  font-family: 'Libre Caslon Text';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/assets/libre-caslon-text-400.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Libre Caslon Text';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/assets/libre-caslon-text-700.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Open Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/assets/open-sans-400.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Open Sans';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/assets/open-sans-600.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Open Sans';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/assets/open-sans-700.ttf') format('truetype');
-}
 
 @theme {
   --font-sans: 'Open Sans', system-ui, sans-serif;
@@ -50,7 +11,9 @@
   --color-steel: #c8d5df;
   --color-rule: #b8971f;
   --color-mint: #eef2ee;
+  --color-sky: #e8f0f8;
   --color-gold: #f2b33d;
+  --color-gold-deep: #d99a1f;
   --color-ink: #1b2530;
   --color-muted: #5a6675;
   --color-line: #d7dee6;
@@ -63,36 +26,4 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background: white;
-}
-
-@keyframes carousel-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes carousel-image-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .carousel-slide-enter {
-    animation: carousel-slide-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
-  }
-
-  .carousel-image-enter {
-    animation: carousel-image-in 250ms ease-out both;
-  }
 }

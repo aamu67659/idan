@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Building2, ChevronDown, Menu, Search, User, X } from 'lucide-react'
 
 type Props = {
+  active?: 'home' | 'members' | 'employers'
   onHome?: () => void
   onMemberLogin?: () => void
   onEmployerAccess?: () => void
@@ -15,17 +16,17 @@ export function SiteHeader({ onHome, onMemberLogin, onEmployerAccess }: Props) {
     <header className="relative bg-white">
       {/* Utility bar */}
       <div className="bg-navy">
-        <div className="mx-auto flex max-w-[1240px] items-center justify-end gap-2 px-5 py-2.5 sm:gap-4">
+        <div className="mx-auto flex max-w-[1240px] items-center justify-end gap-3 px-5 py-2.5 sm:gap-4">
           <a href="#" className="hidden text-sm text-white hover:underline sm:inline">Contact Us</a>
           <button
             onClick={onEmployerAccess}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded bg-steel px-2 py-2 text-xs font-semibold text-navy transition-colors duration-150 hover:bg-white sm:gap-2 sm:px-3 sm:text-sm"
+            className="flex items-center gap-2 whitespace-nowrap rounded bg-steel px-3 py-2 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-white"
           >
             <Building2 size={16} /> Employer Access
           </button>
           <button
             onClick={onMemberLogin}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded bg-white px-2 py-2 text-xs font-semibold text-navy transition-colors duration-150 hover:bg-steel sm:gap-2 sm:px-3 sm:text-sm"
+            className="flex items-center gap-2 whitespace-nowrap rounded bg-white px-3 py-2 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-steel"
           >
             <User size={16} fill="currentColor" /> Member Login
           </button>

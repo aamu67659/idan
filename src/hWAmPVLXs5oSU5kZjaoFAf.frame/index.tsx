@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Pause, Play, ChevronRight } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
@@ -14,6 +15,7 @@ export default function Home(props: Props) {
   const { slide: startSlide, autoplay } = { ...args, ...props }
   const [index, setIndex] = useState(startSlide)
   const [playing, setPlaying] = useState(autoplay)
+  const reduce = useReducedMotion()
 
   useEffect(() => setIndex(startSlide), [startSlide])
   useEffect(() => {
@@ -27,22 +29,30 @@ export default function Home(props: Props) {
 
   return (
     <div className="min-h-full bg-white">
-      <SiteHeader onHome={props.onHome} onMemberLogin={props.onMemberLogin} onEmployerAccess={props.onEmployerAccess} />
+      <SiteHeader active="home" onHome={props.onHome} onMemberLogin={props.onMemberLogin} onEmployerAccess={props.onEmployerAccess} />
 
       {/* Hero carousel */}
       <section className="bg-navy text-white" aria-roledescription="carousel">
         <div className="mx-auto grid max-w-[1240px] lg:grid-cols-[1fr_1.15fr]">
           <div className="flex flex-col px-5 py-10 lg:py-12 lg:pr-12">
-            <div key={index} className="carousel-slide-enter">
-              <p className="text-sm font-semibold uppercase tracking-wide sm:text-base">{s.eyebrow}</p>
-              <h1 className="mt-4 font-serif text-4xl leading-[1.15] sm:text-5xl xl:text-[56px]">{s.title}</h1>
-              <button
-                onClick={s.action === 'member' ? props.onMemberLogin : s.action === 'employer' ? props.onEmployerAccess : undefined}
-                className="mt-8 rounded-md bg-white px-6 py-3.5 text-lg font-semibold text-navy transition-colors duration-150 hover:bg-steel"
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={index}
+                initial={reduce ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
               >
-                {s.cta}
-              </button>
-            </div>
+                <p className="text-sm font-semibold uppercase tracking-wide sm:text-base">{s.eyebrow}</p>
+                <h1 className="mt-4 font-serif text-4xl leading-[1.15] sm:text-5xl xl:text-[56px]">{s.title}</h1>
+                <button
+                  onClick={s.action === 'member' ? props.onMemberLogin : s.action === 'employer' ? props.onEmployerAccess : undefined}
+                  className="mt-8 rounded-md bg-white px-6 py-3.5 text-lg font-semibold text-navy transition-colors duration-150 hover:bg-steel"
+                >
+                  {s.cta}
+                </button>
+              </motion.div>
+            </AnimatePresence>
 
             <div className="mt-auto flex items-center pt-10">
               <div className="flex gap-2.5">
@@ -63,12 +73,18 @@ export default function Home(props: Props) {
           </div>
 
           <div className="relative min-h-[260px] overflow-hidden bg-mint">
-            <img
-              key={s.image}
-              src={s.image}
-              alt={s.alt}
-              className="carousel-image-enter absolute inset-0 h-full w-full object-cover"
-            />
+            <AnimatePresence initial={false}>
+              <motion.img
+                key={s.image}
+                src={s.image}
+                alt={s.alt}
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            </AnimatePresence>
             <button
               aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
               onClick={() => setPlaying(!playing)}
@@ -143,8 +159,8 @@ export const argTypes = {
   autoplay: { control: 'boolean' },
 }
 
-const DEVICES = '/assets/devices.jpg'
-const COUPLE = '/assets/couple.jpg'
+const DEVICES = 'https://cdn.magicpatterns.com/patterns/generated-images/2e3a4ae2-267b-4dde-8234-519535dd9147.jpg'
+const COUPLE = 'https://cdn.magicpatterns.com/patterns/generated-images/5b02fa1d-89f2-4f94-a141-22d508b6e629.jpg'
 
 const SLIDES = [
   { eyebrow: 'No updates to Member & Employer Access', title: 'Our new updated public website is live.', cta: 'Learn more', action: '', image: DEVICES, alt: 'The new IMRF website shown on a laptop and a phone' },

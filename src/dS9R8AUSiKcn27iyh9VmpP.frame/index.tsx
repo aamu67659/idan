@@ -1,3 +1,4 @@
+import React from 'react'
 import { AlertCircle, Lock, Phone, ShieldCheck } from 'lucide-react'
 
 import { SiteHeader } from '../shared/imrf/SiteHeader'
@@ -14,9 +15,9 @@ export default function MemberLogin(props: Props) {
   const busy = state === 'signing-in'
   return (
     <div className="flex min-h-full flex-col bg-paper">
-      <SiteHeader onHome={props.onHome} onEmployerAccess={props.onEmployerAccess} />
+      <SiteHeader active="members" onHome={props.onHome} onEmployerAccess={props.onEmployerAccess} />
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 lg:grid-cols-[minmax(0,440px)_1fr] lg:py-16">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 md:grid-cols-[minmax(0,440px)_1fr] md:py-16">
         <section className="rounded-lg border border-line bg-white p-6 shadow-sm sm:p-8">
           <h1 className="font-serif text-3xl font-bold text-navy">Member Access</h1>
           <p className="mt-2 text-muted">Log in to view your account, benefits, and documents.</p>
@@ -35,16 +36,6 @@ export default function MemberLogin(props: Props) {
               props.onSubmit?.()
             }}
           >
-            <label className="block">
-              <span className="text-sm font-semibold text-ink">Email</span>
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                required
-                className={`mt-1.5 w-full rounded-md border bg-white px-3 py-2.5 outline-none transition-colors duration-150 focus:border-blue focus:ring-2 focus:ring-blue/20 ${state === 'error' ? 'border-danger' : 'border-line'}`}
-              />
-            </label>
             <label className="block">
               <span className="text-sm font-semibold text-ink">Username</span>
               <input

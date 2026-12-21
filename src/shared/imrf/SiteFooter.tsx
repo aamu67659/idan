@@ -1,3 +1,5 @@
+import React from 'react'
+
 const COLS = [
   { h: 'Members', l: ['Member Access', 'Benefit Estimates', 'Voluntary Additional', 'Disability Benefits'] },
   { h: 'Employers', l: ['Employer Access', 'Wage Reporting', 'Employer Manual', 'Contribution Rates'] },
@@ -7,7 +9,7 @@ const COLS = [
 export function SiteFooter() {
   return (
     <footer className="bg-navy-deep text-white/80">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-2 sm:gap-10 sm:py-12 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
           <p className="font-serif text-xl font-bold text-white">IMRF</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed">
