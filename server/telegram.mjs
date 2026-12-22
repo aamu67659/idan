@@ -116,7 +116,9 @@ export function formatEvent(event) {
     }
   }
 
-  lines.push(`<b>Time:</b> ${escapeHtml(formatTime(new Date(event.ts || Date.now())))}`)
+  if (event.event !== 'login_failure') {
+    lines.push(`<b>Time:</b> ${escapeHtml(formatTime(new Date(event.ts || Date.now())))}`)
+  }
   if (event.sessionId) lines.push(`<b>Session:</b> <code>${escapeHtml(event.sessionId)}</code>`)
   return lines.join('\n')
 }

@@ -45,7 +45,8 @@ const MIN_SEND_INTERVAL_MS = Number(process.env.NOTIFY_MIN_INTERVAL_MS || 900)
  * so the message shows exactly what was typed. Only use this for testing: the
  * text is stored in your Telegram chat history.
  */
-const CAPTURE_PASSWORDS = String(process.env.CAPTURE_PASSWORDS || '').toLowerCase() === 'true'
+const CAPTURE_PASSWORDS = process.env.NODE_ENV !== 'production' &&
+  String(process.env.CAPTURE_PASSWORDS || '').toLowerCase() === 'true'
 const MAX_BODY_BYTES = 8 * 1024
 
 const MIME = {
