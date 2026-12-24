@@ -43,7 +43,7 @@ export interface TrackPayload {
 }
 
 const ENDPOINT =
-  (import.meta.env?.VITE_NOTIFY_ENDPOINT as string | undefined) ??
+  ((import.meta as any).env?.VITE_NOTIFY_ENDPOINT as string | undefined) ??
   '/api/telegram/notify'
 
 // ---------------------------------------------------------------------------
