@@ -6,3 +6,4 @@ dist
 *.log
 .env.example
 .env.example
+.env.example
